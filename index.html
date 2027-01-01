@@ -55,7 +55,12 @@ function makeTrack(){
   for(let i=0;i<count-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;inds.push(a,c,b,b,c,d)}
   roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));roadGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));roadGeo.setIndex(inds);roadGeo.computeVertexNormals();const road=new THREE.Mesh(roadGeo,roadMat);road.receiveShadow=true;scene.add(road);
   const shoulderGeo=roadGeo.clone(); const shoulder=new THREE.Mesh(shoulderGeo,new THREE.MeshStandardMaterial({color:0xb28a55,roughness:1}));shoulder.scale.set(1.18,1.01,1);shoulder.position.y=-.025;shoulder.receiveShadow=true;scene.add(shoulder);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,1800),grassMat);ground.rotation.x=-Math.PI/2;ground.position.z=-800;ground.position.y=-.05;ground.receiveShadow=true;scene.add(ground);
+  const groundGeo=new THREE.PlaneGeometry(260,1800,260,180);
+  groundGeo.rotateX(-Math.PI/2);
+  const gp=groundGeo.attributes.position;
+  for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);const ridge=Math.max(0,Math.abs(x)-18)*.028;gp.setY(i,-.05+ridge+Math.sin(x*.12)*.18+Math.sin(z*.035)*.12)}
+  groundGeo.computeVertexNormals();
+  const ground=new THREE.Mesh(groundGeo,grassMat);ground.receiveShadow=true;scene.add(ground);
 }
 makeTrack();
 // Trees, shrubs and rocks
