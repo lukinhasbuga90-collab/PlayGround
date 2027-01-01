@@ -38,7 +38,17 @@
 
     scene.add(new THREE.HemisphereLight(0xcff7ff,0x8d6d48,2.2)); const sun=new THREE.DirectionalLight(0xfff1c4,3); sun.position.set(-12,20,10); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
 
+    function addProceduralNoise(material,strength=.16,scale=.7){
+      material.onBeforeCompile=shader=>{
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vNoiseWorldPosition;');
+        shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvNoiseWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vNoiseWorldPosition;\nfloat hashNoise(vec3 p){p=fract(p*0.3183099+vec3(.11,.17,.13));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat valueNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hashNoise(i),hashNoise(i+vec3(1,0,0)),f.x),mix(hashNoise(i+vec3(0,1,0)),hashNoise(i+vec3(1,1,0)),f.x),f.y),mix(mix(hashNoise(i+vec3(0,0,1)),hashNoise(i+vec3(1,0,1)),f.x),mix(hashNoise(i+vec3(0,1,1)),hashNoise(i+vec3(1,1,1)),f.x),f.y),f.z);}`);
+        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\nfloat surfaceNoise=valueNoise(vNoiseWorldPosition*${scale.toFixed(2)})*.58+valueNoise(vNoiseWorldPosition*${(scale*2.7).toFixed(2)})*.29+valueNoise(vNoiseWorldPosition*${(scale*8.1).toFixed(2)})*.13;\ndiffuseColor.rgb*=1.0+(${strength.toFixed(2)}*(surfaceNoise-.5)*2.0);`);
+      };
+      material.customProgramCacheKey=()=>`procedural-noise-${strength}-${scale}`;
+    }
     const mats={rail:new THREE.MeshStandardMaterial({color:0x6a4b38,roughness:.7}),metal:new THREE.MeshStandardMaterial({color:0x596879,roughness:.45,metalness:.45}),track:new THREE.MeshStandardMaterial({color:0x8c9aa0,roughness:.9}),ballast:new THREE.MeshStandardMaterial({color:0x5a6267,roughness:1}),wood:new THREE.MeshStandardMaterial({color:0x94623e}),yellow:new THREE.MeshStandardMaterial({color:0xffce24,emissive:0x3a2400}),red:new THREE.MeshStandardMaterial({color:0xe94b3b}),blue:new THREE.MeshStandardMaterial({color:0x3184cf}),skin:new THREE.MeshStandardMaterial({color:0xe8ad7a}),dark:new THREE.MeshStandardMaterial({color:0x26384c}),green:new THREE.MeshStandardMaterial({color:0x57ad62}),white:new THREE.MeshStandardMaterial({color:0xf7f1df})};
+    addProceduralNoise(mats.ballast,.2,.48);addProceduralNoise(mats.wood,.24,1.1);addProceduralNoise(mats.rail,.14,1.5);addProceduralNoise(mats.metal,.12,1.4);addProceduralNoise(mats.red,.1,1.8);addProceduralNoise(mats.blue,.1,1.8);addProceduralNoise(mats.yellow,.09,1.8);
     function box(w,h,d,mat,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m}
 
     // world track
