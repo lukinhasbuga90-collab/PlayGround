@@ -42,7 +42,11 @@ const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff5ff,0x8b6843,2.4)); const sun=new THREE.DirectionalLight(0xffedb6,3.8); sun.position.set(-30,60,-20); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.08;
-function canvasTex(base,noise,scale=512){const c=document.createElement('canvas');c.width=c.height=scale;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,scale,scale);for(let i=0;i<8000;i++){x.fillStyle=noise[Math.random()*noise.length|0];x.globalAlpha=.12+Math.random()*.18;const n=Math.random()*5+1;x.fillRect(Math.random()*scale,Math.random()*scale,n,n)}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,70);t.colorSpace=THREE.SRGBColorSpace;return t}
+function canvasTex(base,noise,scale=512){const c=document.createElement('canvas');c.width=c.height=scale;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,scale,scale);
+ // Fine organic noise layer
+ for(let i=0;i<26000;i++){const v=Math.random();x.fillStyle=v>.72?'#ffffff':(v<.28?'#1f2418':noise[Math.random()*noise.length|0]);x.globalAlpha=.025+Math.random()*.09;const n=Math.random()*2.8+.25;x.fillRect(Math.random()*scale,Math.random()*scale,n,n)}
+ // Coarser gravel and grass clusters
+ for(let i=0;i<2600;i++){x.fillStyle=noise[Math.random()*noise.length|0];x.globalAlpha=.12+Math.random()*.22;const n=Math.random()*8+2;x.beginPath();x.ellipse(Math.random()*scale,Math.random()*scale,n,n*.45,Math.random()*Math.PI,0,Math.PI*2);x.fill()}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,70);t.colorSpace=THREE.SRGBColorSpace;return t}
 const roadMat=new THREE.MeshStandardMaterial({map:canvasTex('#98704a',['#c6a879','#705036','#b08a5f']),roughness:.96}); const grassMat=new THREE.MeshStandardMaterial({map:canvasTex('#69743b',['#87934c','#4e5a2c','#9a8f55'],512),roughness:1});
 const points=[]; for(let i=0;i<800;i++){const z=-i*2.2; const x=28*Math.sin(i*.022)+10*Math.sin(i*.057)+7*Math.sin(i*.011); const y=.7*Math.sin(i*.09)+.22*Math.sin(i*.27); points.push(new THREE.Vector3(x,y,z))}
 const curve=new THREE.CatmullRomCurve3(points); curve.tension=.25;
@@ -54,6 +58,7 @@ function makeTrack(){
   }
   for(let i=0;i<count-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;inds.push(a,c,b,b,c,d)}
   roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));roadGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));roadGeo.setIndex(inds);roadGeo.computeVertexNormals();const road=new THREE.Mesh(roadGeo,roadMat);road.receiveShadow=true;scene.add(road);
+  const roadNoise=roadMat.map.clone();roadNoise.needsUpdate=true;roadMat.bumpMap=roadNoise;roadMat.bumpScale=.09;
   const shoulderGeo=roadGeo.clone(); const shoulder=new THREE.Mesh(shoulderGeo,new THREE.MeshStandardMaterial({color:0xb28a55,roughness:1}));shoulder.scale.set(1.18,1.01,1);shoulder.position.y=-.025;shoulder.receiveShadow=true;scene.add(shoulder);
   const groundGeo=new THREE.PlaneGeometry(260,1800,260,180);
   groundGeo.rotateX(-Math.PI/2);
